@@ -260,21 +260,21 @@ export async function initProductVariantsAndOffers(strapi: Core.Strapi) {
     if (variantCount === 0) {
       console.log('🌱 Seeding variants into tx_product_variants...');
 
-      const getProd = async (sku: string, nameLike: string) => {
+      const getProd = async (sku: string, exactName: string) => {
         const res = await strapi.db.connection.raw(
-          `SELECT id, name, sku FROM products WHERE sku = ? OR name ILIKE ? LIMIT 1;`,
-          [sku, `%${nameLike}%`]
+          `SELECT id, name, sku FROM products WHERE sku = ? OR LOWER(name) = LOWER(?) LIMIT 1;`,
+          [sku, exactName]
         );
         return res.rows?.[0];
       };
 
-      const nimbus = await getProd('7', 'nimbus 2000');
-      const snitch = await getProd('5', 'golden snitch');
-      const thing = await getProd('1', 'thing');
-      const pandit = await getProd('48', 'chota pandit');
-      const flower = await getProd('54', 'flower keychain');
-      const heartPlain = await getProd('55', 'heart bookmark (plain)');
-      const heartDesigner = await getProd('56', 'heart bookmark (designer)');
+      const nimbus = await getProd('7', 'Nimbus 2000');
+      const snitch = await getProd('5', 'Golden Snitch');
+      const thing = await getProd('1', 'Thing Hand');
+      const pandit = await getProd('48', 'Chota Pandit Incense Stick Holder');
+      const flower = await getProd('54', 'Handcrafted Flower Keychain');
+      const heartPlain = await getProd('55', 'Heart Bookmark (Plain)');
+      const heartDesigner = await getProd('56', 'Heart Bookmark (Designer)');
 
       // Seed Nimbus 2000 Sizes
       if (nimbus) {

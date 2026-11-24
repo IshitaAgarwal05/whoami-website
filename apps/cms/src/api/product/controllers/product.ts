@@ -62,10 +62,7 @@ function matchVariantsForProduct(product: any, allVariants: any[]) {
   return allVariants.filter(v => {
     if (v.product_id && v.product_id === pId) return true;
     if (pSku && v.product_sku && String(v.product_sku).trim().toLowerCase() === pSku) return true;
-    if (v.product_name && pName && (
-      pName.includes(v.product_name.toLowerCase()) || 
-      v.product_name.toLowerCase().includes(pName)
-    )) return true;
+    if (v.product_name && pName && v.product_name.trim().toLowerCase() === pName) return true;
     return false;
   });
 }
@@ -79,10 +76,7 @@ function matchOffersForProduct(product: any, allOffers: any[]) {
   return allOffers.filter(o => {
     if (o.product_id && o.product_id === pId) return true;
     if (pSku && o.product_sku && String(o.product_sku).trim().toLowerCase() === pSku) return true;
-    if (o.product_name && pName && (
-      pName.includes(o.product_name.toLowerCase()) || 
-      o.product_name.toLowerCase().includes(pName)
-    )) return true;
+    if (o.product_name && pName && o.product_name.trim().toLowerCase() === pName) return true;
     return false;
   });
 }
@@ -107,15 +101,13 @@ function formatProduct(p: any, strapiBaseUrl = '', allVariants: any[] = [], allO
   const matchedOffers = matchOffersForProduct(p, allOffers);
   const variantGroup = buildVariantGroup(p, matchedVariants);
 
-  const defaultVariant = matchedVariants.find(v => v.is_default);
-
   return {
     ID: p.id,
     documentId: p.documentId,
     Name: p.name,
     Description: p.description || '',
-    Price: defaultVariant ? Number(defaultVariant.price) : Number(p.selling_price || p.mrp || 0),
-    OriginalPrice: defaultVariant && defaultVariant.original_price ? Number(defaultVariant.original_price) : Number(p.mrp || 0),
+    Price: Number(p.selling_price || p.mrp || 0),
+    OriginalPrice: Number(p.mrp || 0),
     Category: categoryName,
     Material: p.material || '',
     ImageURL: imageUrl,
