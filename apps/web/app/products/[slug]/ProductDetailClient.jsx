@@ -178,13 +178,15 @@ const ProductDetailClient = ({ product, relatedProducts, whatsappNumber, product
     const { addToCart, cartItems, updateQuantity } = useCart();
     const router = useRouter();
 
-    const variantGroup = getProductVariants(product);
+    const variantGroup = product?.variant_group || getProductVariants(product);
     const isMultiVariant = variantGroup?.type === 'multi';
     const variants = isMultiVariant ? null : (variantGroup ? variantGroup.items : null);
     const variantType = variantGroup ? variantGroup.type : 'edition';
     const variantLabel = variantGroup ? variantGroup.label : 'Choose Edition:';
 
-    const [selectedVariant, setSelectedVariant] = useState(variants ? variants[0] : null);
+    const defaultVariant = variants ? (variants.find(v => v.isDefault) || variants[0]) : null;
+
+    const [selectedVariant, setSelectedVariant] = useState(defaultVariant);
     const [selectedDesign, setSelectedDesign] = useState(isMultiVariant ? variantGroup.designs[0] : null);
     const [selectedBaseColor, setSelectedBaseColor] = useState(isMultiVariant ? variantGroup.colors[0] : null);
     const [variantTrigger, setVariantTrigger] = useState(0);
@@ -243,7 +245,11 @@ const ProductDetailClient = ({ product, relatedProducts, whatsappNumber, product
             Price: activePrice,
             OriginalPrice: activeOriginalPrice,
             ImageURL: activeVariantImage || product.ImageURL,
-            Variant: activeVariantTag
+            Variant: activeVariantTag,
+            badge: selectedVariant?.badge || null,
+            description: selectedVariant?.description || null,
+            offers: product.offers || null,
+            offer: product.offer || null
         }, 1);
     };
 
@@ -298,6 +304,21 @@ const ProductDetailClient = ({ product, relatedProducts, whatsappNumber, product
                                     )}
                                 </div>
                             </div>
+
+                            {/* Promotional Offers Banner */}
+                            {product?.offers && product.offers.length > 0 && (
+                                <div className="product-offer-callout">
+                                    {product.offers.map((offer) => (
+                                        <div key={offer.id || offer.title} className="offer-callout-pill">
+                                            <span className="offer-icon">🪔</span>
+                                            <div className="offer-content">
+                                                <strong className="offer-badge-title">{offer.title}</strong>
+                                                <span className="offer-tagline">{offer.tagline}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
 
                             {/* Variant Selector */}
                             {isMultiVariant ? (

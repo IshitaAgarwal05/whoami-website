@@ -17,20 +17,30 @@ export default function CartPage() {
         appliedPromo,
         applyPromoCode,
         removePromoCode,
-        getDiscountAmount
+        getDiscountAmount,
+        pincode,
+        setPincode,
+        deliveryInfo
     } = useCart();
 
     const [promoInput, setPromoInput] = useState('');
     const [promoError, setPromoError] = useState('');
     const [isOffersOpen, setIsOffersOpen] = useState(false);
+    const [pincodeInput, setPincodeInput] = useState(pincode || '');
 
-    const freeDeliveryThreshold = 1000;
     const currentTotal = getCartTotal();
     const discountAmount = getDiscountAmount();
     const subtotal = currentTotal - discountAmount;
-    const remainingForFreeDelivery = Math.max(0, freeDeliveryThreshold - subtotal);
-    const shippingCharge = remainingForFreeDelivery > 0 ? 100 : 0;
-    const finalTotal = subtotal + shippingCharge;
+    
+    // Delivery calculation
+    const shippingCharge = deliveryInfo.deliverable ? deliveryInfo.fee : 0;
+    const finalTotal = subtotal + (deliveryInfo.deliverable ? shippingCharge : 0);
+
+    const handlePincodeSubmit = (val) => {
+        const cleaned = val.replace(/\D/g, '').slice(0, 6);
+        setPincodeInput(cleaned);
+        setPincode(cleaned);
+    };
 
     if (cartItems.length === 0) {
         return (
@@ -71,7 +81,7 @@ export default function CartPage() {
                                 <div className="item-main">
                                     <div className="item-img">
                                         {item.ID === 'UPS-99' ? (
-                                            <div className="mystery-icon-placeholder">
+                                             <div className="mystery-icon-placeholder">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                                     <circle cx="12" cy="12" r="10"></circle>
                                                     <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
@@ -79,12 +89,13 @@ export default function CartPage() {
                                                 </svg>
                                             </div>
                                         ) : (
-                                            <img src={item.ImageURL} alt={item.Name} />
+                                            <img src={item.ImageURL || '/products/placeholder.webp'} alt={item.Name} />
                                         )}
                                     </div>
                                     <div className="item-info">
                                         <h3>{item.Name}</h3>
                                         <p>{item.Material}</p>
+                                        {item.Variant && <span className="item-variant-pill">{item.Variant}</span>}
                                         <span className="price-tag">{formatPrice(item.Price)}</span>
                                         <button
                                             className="item-remove-link"
@@ -116,6 +127,60 @@ export default function CartPage() {
                     <div className="cart-summary-section">
                         <div className="glass-card summary-card">
                             <h2>Order Summary</h2>
+
+                            {/* Pincode / Delivery Estimator */}
+                            <div className="pincode-section">
+                                <label className="pincode-label" htmlFor="cart-pincode-input">
+                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                        <circle cx="12" cy="10" r="3"></circle>
+                                    </svg>
+                                    <span>Delivery Location</span>
+                                </label>
+                                <div className="pincode-input-group">
+                                    <input
+                                        id="cart-pincode-input"
+                                        type="text"
+                                        inputMode="numeric"
+                                        placeholder="Enter 6-digit Pincode"
+                                        value={pincodeInput}
+                                        maxLength={6}
+                                        onChange={(e) => handlePincodeSubmit(e.target.value)}
+                                    />
+                                    {deliveryInfo.status === 'jaipur' && (
+                                        <span className="pincode-badge badge-jaipur">Jaipur (₹50)</span>
+                                    )}
+                                    {deliveryInfo.status === 'india' && (
+                                        <span className="pincode-badge badge-india">All India (₹100)</span>
+                                    )}
+                                </div>
+
+                                {deliveryInfo.status === 'outside_india' && (
+                                    <div className="pincode-alert-banner">
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                        </svg>
+                                        <span>Delivery not available outside India</span>
+                                    </div>
+                                )}
+                                {deliveryInfo.status === 'jaipur' && (
+                                    <p className="pincode-hint-text success-text">
+                                        ⚡ Local Express Delivery in Jaipur applied (₹50).
+                                    </p>
+                                )}
+                                {deliveryInfo.status === 'india' && (
+                                    <p className="pincode-hint-text info-text">
+                                        📦 Standard Nationwide Shipping applied (₹100).
+                                    </p>
+                                )}
+                                {deliveryInfo.status === 'unentered' && (
+                                    <p className="pincode-hint-text">
+                                        Enter your delivery pincode to fix shipping rate (Jaipur: ₹50, Rest of India: ₹100).
+                                    </p>
+                                )}
+                            </div>
 
                             {/* Promo Section */}
                             <div className="promo-section">
@@ -190,29 +255,23 @@ export default function CartPage() {
                                 )}
 
                                 <div className="summary-row">
-                                    <span>Shipping</span>
-                                    <span className={remainingForFreeDelivery === 0 ? 'free-text' : ''}>
-                                        {remainingForFreeDelivery === 0 ? 'FREE' : formatPrice(shippingCharge)}
-                                    </span>
+                                    <span>Delivery Fee</span>
+                                    {deliveryInfo.status === 'jaipur' ? (
+                                        <span className="delivery-fee-badge jaipur">₹50 (Jaipur)</span>
+                                    ) : deliveryInfo.status === 'india' ? (
+                                        <span className="delivery-fee-badge india">₹100 (All India)</span>
+                                    ) : deliveryInfo.status === 'outside_india' ? (
+                                        <span className="delivery-fee-badge unavailable">Not Available</span>
+                                    ) : (
+                                        <span className="delivery-fee-badge prompt">Enter Pincode</span>
+                                    )}
                                 </div>
-
-                                {remainingForFreeDelivery > 0 && (
-                                    <div className="shipping-promo">
-                                        <p>Add <strong>{formatPrice(remainingForFreeDelivery)}</strong> more to get <strong>FREE Shipping</strong></p>
-                                        <div className="promo-progress">
-                                            <div
-                                                className="promo-fill"
-                                                style={{ width: `${Math.min(100, (finalTotal / freeDeliveryThreshold) * 100)}%` }}
-                                            ></div>
-                                        </div>
-                                    </div>
-                                )}
                             </div>
 
                             <div className="summary-total">
                                 <div className="summary-row final">
                                     <span>Total</span>
-                                    <span>{formatPrice(finalTotal)}</span>
+                                    <span>{deliveryInfo.status === 'outside_india' ? '—' : formatPrice(finalTotal)}</span>
                                 </div>
                                 <p className="tax-inclusive">Inclusive of all taxes</p>
                             </div>
@@ -237,8 +296,14 @@ export default function CartPage() {
                                 </div>
                             )}
 
-                            <button className="page-checkout-btn" onClick={handleCheckout}>
-                                Checkout via WhatsApp
+                            <button 
+                                className={`page-checkout-btn ${deliveryInfo.status === 'outside_india' ? 'disabled' : ''}`} 
+                                onClick={handleCheckout}
+                                disabled={deliveryInfo.status === 'outside_india'}
+                            >
+                                {deliveryInfo.status === 'outside_india' 
+                                    ? 'Delivery Not Available Outside India' 
+                                    : 'Checkout via WhatsApp'}
                             </button>
 
                             <div className="trust-badges">
@@ -253,7 +318,7 @@ export default function CartPage() {
                                         <circle cx="12" cy="12" r="10"></circle>
                                         <path d="M12 8v4l3 3"></path>
                                     </svg>
-                                    Fast Delivery
+                                    Dispatches in 3-5 Days
                                 </div>
                             </div>
                         </div>

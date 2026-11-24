@@ -1,13 +1,67 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import config from '../config';
 import { formatPrice } from '../utils/formatPrice';
 import Toast from '../components/Toast/Toast';
 
 const CartContext = createContext();
 
-// const RAI20_ELIGIBLE_IDS = ['2', '3', '4', '5', '6', '7', '8', '9', '11', '13', '17', '18', '21', '31', '32', '34'];
+export const getDeliveryInfo = (code) => {
+    const cleanCode = (code || '').toString().trim().replace(/\s+/g, '');
+    if (!cleanCode) {
+        return {
+            status: 'unentered',
+            fee: null,
+            location: null,
+            message: 'Enter delivery pincode',
+            deliverable: false
+        };
+    }
+
+    // Check if not 6 digits or contains non-numeric characters
+    const isSixDigit = /^\d{6}$/.test(cleanCode);
+    if (!isSixDigit) {
+        return {
+            status: 'outside_india',
+            fee: null,
+            location: 'Outside India',
+            message: 'Delivery not available outside India',
+            deliverable: false
+        };
+    }
+
+    // Indian PIN codes must start with digits 1-9
+    if (!/^[1-9]/.test(cleanCode)) {
+        return {
+            status: 'outside_india',
+            fee: null,
+            location: 'Invalid PIN Code',
+            message: 'Delivery not available outside India',
+            deliverable: false
+        };
+    }
+
+    // Check for Jaipur (starts with 302, e.g. 302001 - 302039)
+    if (cleanCode.startsWith('302')) {
+        return {
+            status: 'jaipur',
+            fee: 50,
+            location: 'Jaipur, Rajasthan',
+            message: 'Jaipur Delivery (₹50)',
+            deliverable: true
+        };
+    }
+
+    // All other valid Indian PIN codes
+    return {
+        status: 'india',
+        fee: 100,
+        location: 'All India',
+        message: 'Standard India Delivery (₹100)',
+        deliverable: true
+    };
+};
 
 export const useCart = () => {
     const context = useContext(CartContext);
@@ -22,6 +76,14 @@ export const CartProvider = ({ children }) => {
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [toast, setToast] = useState(null);
     const [appliedPromo, setAppliedPromo] = useState(null);
+    const [pincode, setPincodeState] = useState('');
+    const [deliveryInfo, setDeliveryInfo] = useState({
+        status: 'unentered',
+        fee: null,
+        location: null,
+        message: 'Enter delivery pincode',
+        deliverable: false
+    });
 
     // Initial load from localStorage
     useEffect(() => {
@@ -30,8 +92,13 @@ export const CartProvider = ({ children }) => {
             if (savedCart) {
                 setCartItems(JSON.parse(savedCart));
             }
+            const savedPincode = localStorage.getItem('whoami_pincode');
+            if (savedPincode) {
+                setPincodeState(savedPincode);
+                setDeliveryInfo(getDeliveryInfo(savedPincode));
+            }
         } catch (e) {
-            console.warn('Failed to parse cart from localStorage:', e);
+            console.warn('Failed to parse cart/pincode from localStorage:', e);
         }
     }, []);
 
@@ -42,11 +109,21 @@ export const CartProvider = ({ children }) => {
         }
     }, [cartItems]);
 
+    const setPincode = useCallback((code) => {
+        const clean = (code || '').toString().trim();
+        setPincodeState(clean);
+        const info = getDeliveryInfo(clean);
+        setDeliveryInfo(info);
+        if (clean) {
+            localStorage.setItem('whoami_pincode', clean);
+        } else {
+            localStorage.removeItem('whoami_pincode');
+        }
+    }, []);
+
     const showToast = (message, type = 'success') => {
         setToast({ message, type });
     };
-
-    // formatPrice is now imported from src/utils/formatPrice.js
 
     const addToCart = (product, quantity = 1) => {
         setCartItems(prevItems => {
@@ -82,7 +159,6 @@ export const CartProvider = ({ children }) => {
                 return item;
             }).filter(Boolean);
 
-            // Show toast for removed items (handled inline, no competing setState)
             const removedItem = prevItems.find(item => item.ID === productId);
             if (removedItem && !updated.find(item => item.ID === productId)) {
                 setTimeout(() => showToast(`${removedItem.Name} removed`, 'info'), 0);
@@ -104,12 +180,10 @@ export const CartProvider = ({ children }) => {
     const applyPromoCode = (code) => {
         const upperCode = code.trim().toUpperCase();
         
-        // Check if code is in the valid list
         if (!VALID_PROMO_CODES.includes(upperCode)) {
             return { success: false, message: 'Invalid or expired promo code.' };
         }
 
-        // Validate code format: exactly 3 letters followed by exactly 2 digits
         const regex = /^[A-Z]{3}(\d{2})$/;
         const match = upperCode.match(regex);
         
@@ -118,13 +192,6 @@ export const CartProvider = ({ children }) => {
         }
         
         const discountPercentage = parseInt(match[1], 10);
-        
-        // if (upperCode === 'RAI20') {
-        //     const hasEligibleProduct = cartItems.some(item => RAI20_ELIGIBLE_IDS.includes(String(item.ID)));
-        //     if (!hasEligibleProduct) {
-        //         return { success: false, message: 'This code is only valid for Harry Potter and Stranger Things products.' };
-        //     }
-        // }
         
         setAppliedPromo({
             code: code.trim().toUpperCase(),
@@ -141,36 +208,62 @@ export const CartProvider = ({ children }) => {
 
     const getDiscountAmount = () => {
         if (!appliedPromo) return 0;
-        
-        // if (appliedPromo.code === 'RAI20') {
-        //     const applicableTotal = cartItems.reduce((total, item) => {
-        //         const isApplicable = RAI20_ELIGIBLE_IDS.includes(String(item.ID));
-        //         if (isApplicable) {
-        //             return total + (item.Price * item.quantity);
-        //         }
-        //         return total;
-        //     }, 0);
-        //     return applicableTotal * (appliedPromo.discountPercentage / 100);
-        // }
-
         return getCartTotal() * (appliedPromo.discountPercentage / 100);
+    };
+
+    const getShippingFee = () => {
+        if (deliveryInfo.status === 'jaipur') return 50;
+        if (deliveryInfo.status === 'india') return 100;
+        return null;
     };
 
     const handleCheckout = () => {
         if (cartItems.length === 0) return;
+
+        // Pincode validation
+        if (deliveryInfo.status === 'unentered' || !pincode) {
+            showToast('Please enter your 6-digit delivery pincode.', 'info');
+            return false;
+        }
+
+        if (deliveryInfo.status === 'outside_india') {
+            showToast('Delivery not available outside India. Please provide a valid Indian pincode.', 'error');
+            return false;
+        }
 
         let message = "Hi, I want to order:\n\n";
         cartItems.forEach((item, index) => {
             message += `${index + 1}. ${item.Name} – ${formatPrice(item.Price)} x ${item.quantity}\n`;
         });
 
-        const hasDiwaliOffer = cartItems.some(item => 
-            item.Name?.toLowerCase().includes('free ash catcher tray') ||
-            (item.Name?.toLowerCase().includes('chota pandit') && item.Name?.toLowerCase().includes('tray'))
-        );
+        // Dynamic offers & promotions from items/database
+        const matchedOffers = [];
+        cartItems.forEach(item => {
+            if (item.offers && item.offers.length > 0) {
+                item.offers.forEach(o => {
+                    if (!matchedOffers.some(existing => existing.title === o.title)) {
+                        matchedOffers.push(o);
+                    }
+                });
+            } else if (item.offer) {
+                if (!matchedOffers.some(existing => existing.title === item.offer.title)) {
+                    matchedOffers.push(item.offer);
+                }
+            } else if (item.badge && (item.badge.toLowerCase().includes('festive') || item.badge.toLowerCase().includes('diwali') || item.badge.toLowerCase().includes('offer'))) {
+                matchedOffers.push({ title: item.badge, tagline: item.description });
+            } else if (
+                item.Name?.toLowerCase().includes('free ash catcher tray') ||
+                (item.Name?.toLowerCase().includes('chota pandit') && item.Name?.toLowerCase().includes('tray')) ||
+                (item.Variant?.toLowerCase().includes('tray'))
+            ) {
+                matchedOffers.push({ title: 'Diwali Festive Special', tagline: 'Includes FREE matching Ash Catcher Tray!' });
+            }
+        });
 
-        if (hasDiwaliOffer) {
-            message += `\n🪔 Diwali Festive Special: Includes FREE matching Ash Catcher Tray!\n`;
+        if (matchedOffers.length > 0) {
+            matchedOffers.forEach(o => {
+                message += `\n🪔 ${o.title}: ${o.tagline || 'Special Offer Included'}\n`;
+            });
         }
 
         const total = getCartTotal();
@@ -185,18 +278,16 @@ export const CartProvider = ({ children }) => {
             message += `\nDiscount: -${formatPrice(discountAmount)}`;
         }
 
-        const shippingCharge = subtotal < 1000 ? 100 : 0;
-        if (shippingCharge > 0) {
-            message += `\nDelivery Charge: ${formatPrice(shippingCharge)}`;
-        } else {
-            message += `\nDelivery Charge: FREE`;
-        }
+        const shippingCharge = deliveryInfo.fee ?? 100;
+        message += `\n📍 Delivery Location: ${deliveryInfo.location} (PIN: ${pincode})`;
+        message += `\nDelivery Charge: ${formatPrice(shippingCharge)}`;
 
         const finalTotal = subtotal + shippingCharge;
         message += `\nFinal Total: ${formatPrice(finalTotal)}`;
 
         const encodedMessage = encodeURIComponent(message);
         window.open(`https://wa.me/${config.WHATSAPP_NUMBER}?text=${encodedMessage}`, '_blank');
+        return true;
     };
 
     const getItemCount = () => {
@@ -221,7 +312,12 @@ export const CartProvider = ({ children }) => {
         appliedPromo,
         applyPromoCode,
         removePromoCode,
-        getDiscountAmount
+        getDiscountAmount,
+        pincode,
+        setPincode,
+        deliveryInfo,
+        getShippingFee,
+        isDeliverable: deliveryInfo.deliverable
     };
 
     return (

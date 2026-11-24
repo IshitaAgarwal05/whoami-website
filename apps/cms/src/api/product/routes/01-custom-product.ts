@@ -26,6 +26,18 @@ export default {
     },
     {
       method: 'GET',
+      path: '/products/:id/variants',
+      handler: 'api::product.product.getVariants',
+      config: { auth: false }
+    },
+    {
+      method: 'GET',
+      path: '/products/:id/offers',
+      handler: 'api::product.product.getOffers',
+      config: { auth: false }
+    },
+    {
+      method: 'GET',
       path: '/products/:id',
       handler: 'api::product.product.formattedFindOne',
       config: { auth: false }

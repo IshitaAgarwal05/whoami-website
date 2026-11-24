@@ -19,12 +19,20 @@ const CartDrawer = () => {
         appliedPromo,
         applyPromoCode,
         removePromoCode,
-        getDiscountAmount
+        getDiscountAmount,
+        pincode,
+        setPincode,
+        deliveryInfo
     } = useCart();
 
     const [promoInput, setPromoInput] = useState('');
     const [promoError, setPromoError] = useState('');
     const [isOffersOpen, setIsOffersOpen] = useState(false);
+    const [pincodeInput, setPincodeInput] = useState(pincode || '');
+
+    useEffect(() => {
+        setPincodeInput(pincode || '');
+    }, [pincode]);
 
     useEffect(() => {
         if (isDrawerOpen) {
@@ -37,13 +45,17 @@ const CartDrawer = () => {
         };
     }, [isDrawerOpen]);
 
-    const freeDeliveryThreshold = 1000;
     const currentTotal = getCartTotal();
     const discountAmount = getDiscountAmount();
     const subtotal = currentTotal - discountAmount;
-    const remainingForFreeDelivery = Math.max(0, freeDeliveryThreshold - subtotal);
-    const shippingCharge = remainingForFreeDelivery > 0 ? 100 : 0;
-    const finalTotal = subtotal + shippingCharge;
+    const shippingCharge = deliveryInfo.deliverable ? deliveryInfo.fee : 0;
+    const finalTotal = subtotal + (deliveryInfo.deliverable ? shippingCharge : 0);
+
+    const handlePincodeChange = (val) => {
+        const cleaned = val.replace(/\D/g, '').slice(0, 6);
+        setPincodeInput(cleaned);
+        setPincode(cleaned);
+    };
 
     return (
         <>
@@ -92,7 +104,7 @@ const CartDrawer = () => {
                                                 </svg>
                                             </div>
                                         ) : (
-                                            <img src={item.ImageURL} alt={item.Name} />
+                                            <img src={item.ImageURL || '/products/placeholder.webp'} alt={item.Name} />
                                         )}
                                     </div>
                                     <div className="item-details">
@@ -107,6 +119,7 @@ const CartDrawer = () => {
                                                 </svg>
                                             </button>
                                         </div>
+                                        {item.Variant && <p className="item-variant-subtext">{item.Variant}</p>}
                                         <p className="item-price-single">{formatPrice(item.Price)}</p>
                                         <div className="item-footer">
                                             <div className="qty-selector">
@@ -146,7 +159,39 @@ const CartDrawer = () => {
                                 </div>
                             )}
 
-                            {/* Drawer Promo Section (Moved into scrollable content) */}
+                            {/* Drawer Delivery Location / Pincode */}
+                            <div className="drawer-pincode-section">
+                                <div className="drawer-pincode-header">
+                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                        <circle cx="12" cy="10" r="3"></circle>
+                                    </svg>
+                                    <span>Delivery Pincode</span>
+                                </div>
+                                <div className="drawer-pincode-input-wrap">
+                                    <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        placeholder="Enter PIN (e.g. 302001)"
+                                        value={pincodeInput}
+                                        maxLength={6}
+                                        onChange={(e) => handlePincodeChange(e.target.value)}
+                                    />
+                                    {deliveryInfo.status === 'jaipur' && (
+                                        <span className="drawer-pincode-pill jaipur">Jaipur (₹50)</span>
+                                    )}
+                                    {deliveryInfo.status === 'india' && (
+                                        <span className="drawer-pincode-pill india">India (₹100)</span>
+                                    )}
+                                </div>
+                                {deliveryInfo.status === 'outside_india' && (
+                                    <div className="drawer-pincode-error">
+                                        ⚠️ Delivery not available outside India
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Drawer Promo Section */}
                             <div className="drawer-promo-section">
                                 <button 
                                     className="promo-toggle-btn" 
@@ -210,21 +255,6 @@ const CartDrawer = () => {
 
                 {cartItems.length > 0 && (
                     <div className="cart-footer">
-                        {/* Free Delivery Bar */}
-                        <div className="delivery-indicator">
-                            {remainingForFreeDelivery > 0 ? (
-                                <p>Add <span>{formatPrice(remainingForFreeDelivery)}</span> more for <strong>FREE Delivery</strong></p>
-                            ) : (
-                                <p className="free-unlocked">✨ You've unlocked <strong>FREE Delivery!</strong></p>
-                            )}
-                            <div className="progress-bar">
-                                <div
-                                    className="progress-fill"
-                                    style={{ width: `${Math.min(100, (finalTotal / freeDeliveryThreshold) * 100)}%` }}
-                                ></div>
-                            </div>
-                        </div>
-
                         <div className="cart-summary">
                             <div className="summary-row">
                                 <span>Subtotal</span>
@@ -237,21 +267,37 @@ const CartDrawer = () => {
                                 </div>
                             )}
                             <div className="summary-row">
-                                <span>Shipping</span>
-                                <span className={remainingForFreeDelivery === 0 ? 'free-text' : ''}>
-                                    {remainingForFreeDelivery === 0 ? 'FREE' : formatPrice(shippingCharge)}
-                                </span>
+                                <span>Delivery Fee</span>
+                                {deliveryInfo.status === 'jaipur' ? (
+                                    <span className="shipping-value-badge jaipur">₹50 (Jaipur)</span>
+                                ) : deliveryInfo.status === 'india' ? (
+                                    <span className="shipping-value-badge india">₹100 (All India)</span>
+                                ) : deliveryInfo.status === 'outside_india' ? (
+                                    <span className="shipping-value-badge error">Not Available</span>
+                                ) : (
+                                    <span className="shipping-value-badge prompt">Enter Pincode</span>
+                                )}
                             </div>
                             <div className="summary-row total">
                                 <span>Total Estimated</span>
-                                <span>{formatPrice(finalTotal)}</span>
+                                <span>{deliveryInfo.status === 'outside_india' ? '—' : formatPrice(finalTotal)}</span>
                             </div>
                         </div>
 
-                        <button className="checkout-btn" onClick={handleCheckout}>
-                            Proceed to WhatsApp Checkout
+                        <button 
+                            className={`checkout-btn ${deliveryInfo.status === 'outside_india' ? 'disabled' : ''}`} 
+                            onClick={handleCheckout}
+                            disabled={deliveryInfo.status === 'outside_india'}
+                        >
+                            {deliveryInfo.status === 'outside_india' 
+                                ? 'Delivery Unavailable Outside India' 
+                                : 'Proceed to WhatsApp Checkout'}
                         </button>
-                        <p className="checkout-note">Order will be finalized over WhatsApp</p>
+                        <p className="checkout-note">
+                            {deliveryInfo.status === 'jaipur' 
+                                ? '⚡ Express local dispatch in Jaipur' 
+                                : 'Order will be finalized over WhatsApp'}
+                        </p>
                     </div>
                 )}
             </div>

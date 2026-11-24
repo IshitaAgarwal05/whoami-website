@@ -11,30 +11,33 @@ const ProductCard = ({ product, compact = false, isCombo = false }) => {
     const { addToCart, cartItems, updateQuantity, removeFromCart } = useCart();
     const FALLBACK_IMAGE = 'https://placehold.co/400x400';
 
-    const isChotaPandit = product.Name?.toLowerCase().includes('chota pandit');
+    const dbVariants = product.variants || product.variant_group?.items || [];
+    const defaultDbVariant = dbVariants.find(v => v.isDefault) || dbVariants[0];
+
+    const isChotaPandit = !defaultDbVariant && product.Name?.toLowerCase().includes('chota pandit');
     const idNum = Number(product.ID || product.internal_id);
     const nameLower = (product.Name || '').toLowerCase();
     const folderLower = (product.FolderURL || product.ImageURL || product.image_url || '').toLowerCase();
 
-    const isFlowerKeychain = (
+    const isFlowerKeychain = !defaultDbVariant && (
         idNum === 54 ||
         nameLower.includes('flower keychain') ||
         folderLower.includes('flower-kc')
     );
 
-    const isHeartBmPlain = (
+    const isHeartBmPlain = !defaultDbVariant && (
         idNum === 55 ||
         (nameLower.includes('heart bookmark') && nameLower.includes('plain')) ||
         folderLower.includes('heart-bm/plain')
     );
 
-    const isHeartBmDesigner = (
+    const isHeartBmDesigner = !defaultDbVariant && (
         idNum === 56 ||
         (nameLower.includes('heart bookmark') && (nameLower.includes('designer') || nameLower.includes('painted'))) ||
         folderLower.includes('heart-bm/painted')
     );
 
-    const isCharmColorProduct = (
+    const isCharmColorProduct = !defaultDbVariant && (
         [50, 51, 52, 53].includes(idNum) ||
         nameLower.includes('flexi dragon') ||
         (nameLower.includes('crab') && nameLower.includes('charm')) ||
@@ -44,11 +47,13 @@ const ProductCard = ({ product, compact = false, isCombo = false }) => {
 
     const isColorProduct = isFlowerKeychain || isCharmColorProduct || isHeartBmPlain;
 
-    const defaultId = isChotaPandit 
-        ? `${product.ID}-no-tray` 
-        : (isHeartBmDesigner 
-            ? `${product.ID}-mandala-black` 
-            : (isColorProduct ? `${product.ID}-red` : product.ID));
+    const defaultId = defaultDbVariant 
+        ? (defaultDbVariant.id || `${product.ID}-${defaultDbVariant.name?.toLowerCase().replace(/\s+/g, '-')}`)
+        : (isChotaPandit 
+            ? `${product.ID}-no-tray` 
+            : (isHeartBmDesigner 
+                ? `${product.ID}-mandala-black` 
+                : (isColorProduct ? `${product.ID}-red` : product.ID)));
 
     // Check if this product or its variants are in the cart
     const cartItem = cartItems.find(item => 
@@ -71,7 +76,22 @@ const ProductCard = ({ product, compact = false, isCombo = false }) => {
         e.preventDefault();
         e.stopPropagation();
         if (isOutOfStock) return;
-        if (isChotaPandit) {
+
+        if (defaultDbVariant) {
+            addToCart({
+                ...product,
+                ID: defaultId,
+                Name: defaultDbVariant.fullName || `${product.Name} (${defaultDbVariant.name})`,
+                Price: Number(defaultDbVariant.price),
+                OriginalPrice: defaultDbVariant.originalPrice ? Number(defaultDbVariant.originalPrice) : null,
+                ImageURL: defaultDbVariant.image || product.ImageURL || (isFlowerKeychain ? '/products/flower-kc/flower-red.webp' : null),
+                Variant: defaultDbVariant.name,
+                badge: defaultDbVariant.badge || null,
+                description: defaultDbVariant.description || null,
+                offers: product.offers || null,
+                offer: product.offer || null
+            });
+        } else if (isChotaPandit) {
             addToCart({
                 ...product,
                 ID: defaultId,

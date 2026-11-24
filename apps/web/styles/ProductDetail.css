@@ -947,3 +947,49 @@
     text-decoration: line-through;
     opacity: 0.7;
 }
+
+
+/* Dynamic Product Offer Callout Banner */
+.product-offer-callout {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+    margin-bottom: 8px;
+}
+
+.offer-callout-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: linear-gradient(135deg, rgba(230, 81, 0, 0.12), rgba(255, 140, 0, 0.08));
+    border: 1px solid rgba(255, 140, 0, 0.3);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 4px 15px rgba(230, 81, 0, 0.1);
+}
+
+.offer-icon {
+    font-size: 18px;
+    filter: drop-shadow(0 2px 4px rgba(255, 140, 0, 0.4));
+}
+
+.offer-content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.offer-badge-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #ff9d3b;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.offer-tagline {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    line-height: 1.3;
+}

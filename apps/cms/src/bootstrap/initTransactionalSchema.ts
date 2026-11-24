@@ -1,4 +1,5 @@
 import type { Core } from '@strapi/strapi';
+import { initProductVariantsAndOffers } from './initProductVariantsAndOffers';
 
 export async function initTransactionalSchema(strapi: Core.Strapi) {
   try {
@@ -121,6 +122,9 @@ export async function initTransactionalSchema(strapi: Core.Strapi) {
     `);
 
     console.log('✅ Transactional PostgreSQL tables verified successfully in Strapi!');
+
+    // Initialize Product Variants & Offers
+    await initProductVariantsAndOffers(strapi);
   } catch (err: any) {
     console.error('⚠️ Warning initializing transactional schema:', err.message);
   }
