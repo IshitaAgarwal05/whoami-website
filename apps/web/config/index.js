@@ -3,7 +3,7 @@
 // In production: uses NEXT_PUBLIC_API_BASE_URL environment variable
 
 const config = {
-    API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:5000',
+    API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:1337',
     WHATSAPP_NUMBER: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '',
     GOOGLE_SCRIPT_URL: process.env.NEXT_PUBLIC_GOOGLE_SCRIPT_URL || '',
 };

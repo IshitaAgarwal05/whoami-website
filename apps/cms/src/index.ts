@@ -1,8 +1,13 @@
+import { initTransactionalSchema } from './bootstrap/initTransactionalSchema';
+
 export default {
   register() {},
 
   async bootstrap({ strapi }: { strapi: any }) {
     try {
+      // 1. Verify and initialize transactional tables in Postgres
+      await initTransactionalSchema(strapi);
+
       console.log('🔑 Bootstrapping public API permissions...');
       const publicRole = await strapi.db.query('plugin::users-permissions.role').findOne({
         where: { type: 'public' }

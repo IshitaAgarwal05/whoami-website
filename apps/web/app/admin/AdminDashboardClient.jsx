@@ -977,11 +977,7 @@ export default function AdminDashboardClient() {
                                     <span style={{ color: '#4ade80', fontWeight: 600 }}>Active (Port 3000)</span>
                                 </div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: '#141414', borderRadius: '6px', fontSize: '0.82rem' }}>
-                                    <span style={{ color: '#71717a' }}>Express API Gateway</span>
-                                    <span style={{ color: '#4ade80', fontWeight: 600 }}>Active (Port 5001)</span>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: '#141414', borderRadius: '6px', fontSize: '0.82rem' }}>
-                                    <span style={{ color: '#71717a' }}>Strapi v5 CMS</span>
+                                    <span style={{ color: '#71717a' }}>Strapi v5 Unified Backend</span>
                                     <span style={{ color: '#4ade80', fontWeight: 600 }}>Active (Port 1337)</span>
                                 </div>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: '#141414', borderRadius: '6px', fontSize: '0.82rem' }}>
