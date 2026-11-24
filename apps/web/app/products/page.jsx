@@ -1,5 +1,6 @@
 import ProductsClient from './ProductsClient';
 import config from '../../config';
+import { getFirstProductImage } from '../../utils/imageUtils';
 
 async function getData() {
   const baseUrl = config.API_BASE_URL;
@@ -13,13 +14,17 @@ async function getData() {
     const allProducts = allProductsRes.ok ? await allProductsRes.json() : { success: false };
     const combos = combosRes.ok ? await combosRes.json() : { success: false };
 
-    // Extract all categories from the full product list
-    const allCategories = allProducts.success
-      ? [...new Set(allProducts.data.map(p => p.Category))].filter(Boolean)
+    const rawProducts = allProducts.success ? allProducts.data : [];
+    // Filter out hidden products (Stock === -1 or Stock < 0)
+    const visibleProducts = rawProducts.filter(p => p.Stock === undefined || p.Stock === null || p.Stock >= 0);
+
+    // Extract all categories from the visible product list
+    const allCategories = visibleProducts.length > 0
+      ? [...new Set(visibleProducts.map(p => p.Category))].filter(Boolean)
       : [];
 
     return {
-      allProducts: allProducts.success ? allProducts.data : [],
+      allProducts: visibleProducts,
       combos: combos.success ? combos.data : [],
       allCategories
     };
@@ -78,6 +83,16 @@ export default async function ProductsPage() {
     ],
   };
 
+  const resolvedProducts = allProducts.map(p => ({
+    ...p,
+    ImageURL: getFirstProductImage(p.FolderURL || p.ImageURL) || p.ImageURL
+  }));
+
+  const resolvedCombos = combos.map(c => ({
+    ...c,
+    ImageURL: getFirstProductImage(c.FolderURL || c.ImageURL) || c.ImageURL
+  }));
+
   return (
     <>
       <script
@@ -85,8 +100,8 @@ export default async function ProductsPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
       />
       <ProductsClient 
-        allProducts={allProducts}
-        combos={combos}
+        allProducts={resolvedProducts}
+        combos={resolvedCombos}
         allCategories={allCategories}
       />
     </>

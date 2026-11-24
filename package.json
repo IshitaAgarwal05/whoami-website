@@ -15,6 +15,7 @@
     "build:web": "npm run build -w apps/web",
     "build:cms": "npm run build -w apps/cms",
     "build": "npm run build -w apps/web && npm run build -w apps/cms",
+    "manage": "node scripts/manage_products.js",
     "install:all": "npm install"
   },
   "devDependencies": {

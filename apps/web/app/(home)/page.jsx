@@ -2,7 +2,6 @@ import Hero from '../../components/Hero/Hero';
 import Link from 'next/link';
 import GalleryCarousel from '../../components/GalleryCarousel/GalleryCarousel';
 import ReviewCarousel from '../../components/ReviewCarousel/ReviewCarousel';
-import TestimonialCarousel from '../../components/TestimonialCarousel/TestimonialCarousel';
 import FaqFolders from '../../components/FaqFolders/FaqFolders';
 import InteractiveCTA from '../../components/InteractiveCTA/InteractiveCTA';
 import config from '../../config';
@@ -31,11 +30,26 @@ async function getReviewImages() {
     if (!fs.existsSync(reviewsDir)) return [];
     const files = fs.readdirSync(reviewsDir);
     const images = files
-      .filter(f => f.endsWith('.webp'))
+      .filter(f => /\.(jpe?g|png|webp)$/i.test(f))
       .map(f => `/reviews/${f}`);
     return images;
   } catch (error) {
     console.error('Error reading reviews directory:', error);
+    return [];
+  }
+}
+
+async function getCustomOrderImages() {
+  const customDir = path.join(process.cwd(), 'public', 'custom_orders');
+  try {
+    if (!fs.existsSync(customDir)) return [];
+    const files = fs.readdirSync(customDir);
+    const images = files
+      .filter(f => /\.(jpe?g|png|webp)$/i.test(f))
+      .map(f => `/custom_orders/${f}`);
+    return images;
+  } catch (error) {
+    console.error('Error reading custom_orders directory:', error);
     return [];
   }
 }
@@ -88,10 +102,19 @@ async function getProducts() {
   }
 }
 
+import { getFirstProductImage } from '../../utils/imageUtils';
+
 export default async function HomePage() {
-  const products = await getProducts();
+  const rawProducts = await getProducts();
+  const products = rawProducts
+    .filter(p => p.Stock === undefined || p.Stock === null || p.Stock >= 0)
+    .map(p => ({
+      ...p,
+      ImageURL: getFirstProductImage(p.FolderURL || p.ImageURL) || p.ImageURL
+    }));
   const galleryImages = await getGalleryImages();
   const reviewImages = await getReviewImages();
+  const customOrderImages = await getCustomOrderImages();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://whoami.vercel.app';
 
   const websiteLd = {
@@ -110,33 +133,6 @@ export default async function HomePage() {
     },
   };
 
-  const testimonials = [
-    {
-      text: "I ordered a desk piece from WhoAmI and honestly, it doesn’t feel like a typical 3D printed object. It feels like something designed with thought. It’s subtle, aesthetic, and people actually ask me about it when they see my desk.",
-      author: "Aayush",
-      role: "Architecture Student"
-    },
-    {
-      text: "I bought this as a gift for a friend who is a huge Harry Potter fan, and the reaction was priceless. It didn’t look mass-produced at all. It felt personal and unique. That’s very rare to find these days.",
-      author: "Riya",
-      role: "MBA Student"
-    },
-    {
-      text: "Most desk decor items online look very generic, but WhoAmI pieces are different. They feel like identity pieces rather than just decor. It’s a small thing, but it changes how my desk feels.",
-      author: "Kunal",
-      role: "Software Engineer"
-    },
-    {
-      text: "The finish, the weight, the detailing — everything was much better than what I expected from a student startup. If this is their starting quality, I’m excited to see what they build next.",
-      author: "Mehul",
-      role: "Product Designer"
-    },
-    {
-      text: "What I liked the most is the idea behind the brand — that the things on your desk represent you. That thought stayed with me, and that’s why I bought it. The product just made that idea real.",
-      author: "Sneha",
-      role: "Psychology Student"
-    }
-  ];
 
   return (
     <>
@@ -208,6 +204,45 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {/* Custom Orders Section */}
+        {customOrderImages.length > 0 && (
+          <section className="section custom-orders-section">
+            <div className="container">
+              <div className="section-header-centered">
+                <span className="section-label">Made For You</span>
+                <h2>Curated, Just for You</h2>
+                <p className="section-description">
+                  Every desk tells a story. We craft personalized 3D artifacts — name plates, custom logos, unique desk pieces — tailored to <em>your</em> identity. No templates, no limits.
+                </p>
+              </div>
+            </div>
+
+            {/* Infinite Marquee Strip */}
+            <div className="custom-orders-marquee-wrapper" aria-hidden="true">
+              <div className="custom-orders-marquee-track">
+                {[...customOrderImages, ...customOrderImages].map((src, i) => (
+                  <div key={i} className="custom-orders-marquee-item">
+                    <img src={src} alt="Custom order" loading="lazy" />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="custom-orders-cta">
+              <p className="custom-orders-cta-text">Have something specific in mind?</p>
+              <a
+                href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '917891063938'}?text=Hi%2C%20I%20want%20to%20place%20a%20custom%20order!`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="custom-orders-cta-btn"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                Request a Custom Order
+              </a>
+            </div>
+          </section>
+        )}
+
         {/* Values Section */}
         <section className="section values-section">
           <div className="container">
@@ -275,10 +310,21 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <TestimonialCarousel testimonials={testimonials} />
             <ReviewCarousel categoryName="Reactions Unfiltered" images={reviewImages} />
+          </div>
+        </section>
 
-            {/* Dual Careers & Blog CTAs */}
+        {/* Dual Careers & Blog CTAs Section */}
+        <section className="section explore-more-section">
+          <div className="container">
+            <div className="section-header-centered">
+              <span className="section-label">Explore More</span>
+              <h2>Beyond the Artifacts</h2>
+              <p className="section-description">
+                Discover how we bring these universes to life, or join our team to help build the next one.
+              </p>
+            </div>
+
             <div className="home-ctas-container">
               <div className="home-cta-card">
                 <div>

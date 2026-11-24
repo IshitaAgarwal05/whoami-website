@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import ProductDetailClient from './ProductDetailClient';
 import { slugify } from '../../../utils/slugify';
-import { getProductImages } from '../../../utils/imageUtils';
+import { getProductImages, getFirstProductImage } from '../../../utils/imageUtils';
 import config from '../../../config';
 
 async function getProductAndRelated(slug) {
@@ -9,8 +9,8 @@ async function getProductAndRelated(slug) {
   
   try {
     const [productsRes, combosRes] = await Promise.all([
-      fetch(`${baseUrl}/api/products`, { next: { revalidate: 3600 } }),
-      fetch(`${baseUrl}/api/products/combos`, { next: { revalidate: 3600 } })
+      fetch(`${baseUrl}/api/products`, { next: { revalidate: 60 } }),
+      fetch(`${baseUrl}/api/products/combos`, { next: { revalidate: 60 } })
     ]);
 
     if (!productsRes.ok && !combosRes.ok) return { product: null, related: [] };
@@ -30,12 +30,19 @@ async function getProductAndRelated(slug) {
       sourceList = combos;
     }
 
-    if (!product) return { product: null, related: [] };
+    if (!product || product.Stock < 0 || product.Stock === -1) return { product: null, related: [] };
+
+    // Resolve ImageURL for meta tags
+    product.ImageURL = getFirstProductImage(product.FolderURL || product.ImageURL) || product.ImageURL;
 
     const showOnlyWithImages = process.env.NEXT_PUBLIC_SHOW_NO_IMAGE_PRODUCTS !== 'true';
 
     let related = sourceList
-      .filter(p => p.Category === product.Category && p.ID !== product.ID);
+      .filter(p => p.Category === product.Category && p.ID !== product.ID && (p.Stock === undefined || p.Stock === null || p.Stock >= 0))
+      .map(p => ({
+        ...p,
+        ImageURL: getFirstProductImage(p.FolderURL || p.ImageURL) || p.ImageURL
+      }));
 
     if (showOnlyWithImages) {
       related = related.filter(p => 
@@ -69,7 +76,9 @@ export async function generateStaticParams() {
     const products = productsJson.success ? productsJson.data : [];
     const combos = combosJson.success ? combosJson.data : [];
 
-    return [...products, ...combos].map((item) => ({
+    const visibleProducts = products.filter(p => p.Stock === undefined || p.Stock === null || p.Stock >= 0);
+
+    return [...visibleProducts, ...combos].map((item) => ({
       slug: slugify(item.Name),
     }));
   } catch (error) {
@@ -127,7 +136,8 @@ export default async function ProductPage({ params }) {
   }
 
   // Get all product images on the server using fs
-  const productImages = getProductImages(product.ImageURL);
+  // Use FolderURL (folder path) for gallery — falls back to ImageURL for legacy records
+  const productImages = getProductImages(product.FolderURL || product.ImageURL);
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://whoami.vercel.app';
   const jsonLd = {

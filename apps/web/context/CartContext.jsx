@@ -7,7 +7,7 @@ import Toast from '../components/Toast/Toast';
 
 const CartContext = createContext();
 
-const RAI20_ELIGIBLE_IDS = ['2', '3', '4', '5', '6', '7', '8', '9', '11', '13', '17', '18', '21', '31', '32', '34'];
+// const RAI20_ELIGIBLE_IDS = ['2', '3', '4', '5', '6', '7', '8', '9', '11', '13', '17', '18', '21', '31', '32', '34'];
 
 export const useCart = () => {
     const context = useContext(CartContext);
@@ -99,7 +99,7 @@ export const CartProvider = ({ children }) => {
         return cartItems.reduce((total, item) => total + (item.Price * item.quantity), 0);
     };
 
-    const VALID_PROMO_CODES = ['KAY20', 'NEW10', 'WHO15', 'RAI20'];
+    const VALID_PROMO_CODES = ['KAY20', 'NEW10', 'WHO15'];
 
     const applyPromoCode = (code) => {
         const upperCode = code.trim().toUpperCase();
@@ -119,12 +119,12 @@ export const CartProvider = ({ children }) => {
         
         const discountPercentage = parseInt(match[1], 10);
         
-        if (upperCode === 'RAI20') {
-            const hasEligibleProduct = cartItems.some(item => RAI20_ELIGIBLE_IDS.includes(String(item.ID)));
-            if (!hasEligibleProduct) {
-                return { success: false, message: 'This code is only valid for Harry Potter and Stranger Things products.' };
-            }
-        }
+        // if (upperCode === 'RAI20') {
+        //     const hasEligibleProduct = cartItems.some(item => RAI20_ELIGIBLE_IDS.includes(String(item.ID)));
+        //     if (!hasEligibleProduct) {
+        //         return { success: false, message: 'This code is only valid for Harry Potter and Stranger Things products.' };
+        //     }
+        // }
         
         setAppliedPromo({
             code: code.trim().toUpperCase(),
@@ -142,16 +142,16 @@ export const CartProvider = ({ children }) => {
     const getDiscountAmount = () => {
         if (!appliedPromo) return 0;
         
-        if (appliedPromo.code === 'RAI20') {
-            const applicableTotal = cartItems.reduce((total, item) => {
-                const isApplicable = RAI20_ELIGIBLE_IDS.includes(String(item.ID));
-                if (isApplicable) {
-                    return total + (item.Price * item.quantity);
-                }
-                return total;
-            }, 0);
-            return applicableTotal * (appliedPromo.discountPercentage / 100);
-        }
+        // if (appliedPromo.code === 'RAI20') {
+        //     const applicableTotal = cartItems.reduce((total, item) => {
+        //         const isApplicable = RAI20_ELIGIBLE_IDS.includes(String(item.ID));
+        //         if (isApplicable) {
+        //             return total + (item.Price * item.quantity);
+        //         }
+        //         return total;
+        //     }, 0);
+        //     return applicableTotal * (appliedPromo.discountPercentage / 100);
+        // }
 
         return getCartTotal() * (appliedPromo.discountPercentage / 100);
     };
@@ -164,20 +164,36 @@ export const CartProvider = ({ children }) => {
             message += `${index + 1}. ${item.Name} – ${formatPrice(item.Price)} x ${item.quantity}\n`;
         });
 
+        const hasDiwaliOffer = cartItems.some(item => 
+            item.Name?.toLowerCase().includes('free ash catcher tray') ||
+            (item.Name?.toLowerCase().includes('chota pandit') && item.Name?.toLowerCase().includes('tray'))
+        );
+
+        if (hasDiwaliOffer) {
+            message += `\n🪔 Diwali Festive Special: Includes FREE matching Ash Catcher Tray!\n`;
+        }
+
         const total = getCartTotal();
-        let finalTotal = total;
+        let subtotal = total;
         
         message += `\nSubtotal: ${formatPrice(total)}`;
         
         if (appliedPromo) {
             const discountAmount = getDiscountAmount();
-            finalTotal = total - discountAmount;
+            subtotal = total - discountAmount;
             message += `\nPromo Code Applied: ${appliedPromo.code} (-${appliedPromo.discountPercentage}%)`;
             message += `\nDiscount: -${formatPrice(discountAmount)}`;
         }
 
+        const shippingCharge = subtotal < 1000 ? 100 : 0;
+        if (shippingCharge > 0) {
+            message += `\nDelivery Charge: ${formatPrice(shippingCharge)}`;
+        } else {
+            message += `\nDelivery Charge: FREE`;
+        }
+
+        const finalTotal = subtotal + shippingCharge;
         message += `\nFinal Total: ${formatPrice(finalTotal)}`;
-        message += `\n\nName:\nCity:`;
 
         const encodedMessage = encodeURIComponent(message);
         window.open(`https://wa.me/${config.WHATSAPP_NUMBER}?text=${encodedMessage}`, '_blank');

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCart } from '../../context/CartContext';
+import config from '../../config';
 import './Navbar.css';
 
 const Navbar = () => {
@@ -17,7 +18,7 @@ const Navbar = () => {
             label: 'ABOUT', 
             dropdown: [
                 { path: '/about', label: 'OUR STORY' },
-                { path: '/blog', label: 'JOURNAL' },
+                // { path: '/blog', label: 'JOURNAL' },
                 { path: '/careers', label: 'CAREERS' }
             ] 
         },
@@ -27,6 +28,8 @@ const Navbar = () => {
     const isActive = (path) => {
         return pathname === path;
     };
+
+    const showAnnouncement = pathname === '/products' || pathname.startsWith('/products/');
 
     return (
         <nav className="navbar">
@@ -91,6 +94,13 @@ const Navbar = () => {
                     </button>
                 </div>
             </div>
+            {showAnnouncement && (
+                <div className="announcement-bar">
+                    <Link href={`https://wa.me/${config.WHATSAPP_NUMBER}?text=${encodeURIComponent('Hi, I am interested in bulk orders / wholesale rates.')}`} target="_blank" rel="noopener noreferrer">
+                        BULK ORDERS? GET SPECIAL WHOLESALE RATES — CONTACT US ON WHATSAPP
+                    </Link>
+                </div>
+            )}
         </nav>
     );
 };

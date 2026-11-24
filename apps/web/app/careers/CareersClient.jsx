@@ -6,19 +6,19 @@ import config from '../../config';
 
 const OPEN_POSITIONS = [
     {
-        id: '3d-modelling',
-        title: '3D Modelling Intern',
-        desc: 'Help us sculpt the future. Design high-fidelity, geometric collectibles of characters and vehicles from legendary universes.'
+        id: 'marketing-sales',
+        title: 'Marketing and Sales Intern',
+        desc: 'Drive our brand reach, explore creator and retail partnerships, and build creative sales campaigns for our fandom identity artifacts.'
+    },
+    {
+        id: 'social-media',
+        title: 'Social Media Intern',
+        desc: 'Tell our brand story through compelling short-form video, reels, behind-the-scenes workshop footage, and viral community engagement.'
     },
     {
         id: 'crocheter',
         title: 'Crocheter',
         desc: 'Combine vintage handcrafted textile arts with modern pop-culture icons. Bring tactile softness to high-fantasy figurines.'
-    },
-    {
-        id: 'social-media',
-        title: 'Social Media Intern',
-        desc: 'Tell our story. Create engaging behind-the-scenes content, showcases, and reels highlighting our Jaipur artisan workshops.'
     },
     {
         id: 'robotics',
@@ -191,6 +191,7 @@ export default function CareersClient() {
                             exit={{ scale: 0.95, y: 15 }}
                             onClick={(e) => e.stopPropagation()}
                         >
+                            {/* Close button is outside modal-inner so it never scrolls away */}
                             <button
                                 className="modal-close-btn"
                                 onClick={() => {
@@ -200,6 +201,7 @@ export default function CareersClient() {
                                     }
                                 }}
                                 disabled={loading}
+                                aria-label="Close"
                             >
                                 &times;
                             </button>

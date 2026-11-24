@@ -60,6 +60,46 @@
     color: #fff;
 }
 
+.product-card-tag.diwali,
+.product-card-tag.diwali-offer,
+.product-card-tag.diwali-special {
+    background: linear-gradient(135deg, #ff8c00 0%, #e65100 100%);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(230, 81, 0, 0.45);
+    border: 1px solid rgba(255, 215, 0, 0.3);
+}
+
+.product-card-tag.out-of-stock {
+    background: rgba(15, 15, 15, 0.92);
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* Grayed out / Out of Stock Product Card */
+.product-card.out-of-stock {
+    opacity: 0.75;
+    border-color: rgba(255, 255, 255, 0.04);
+}
+
+.product-card.out-of-stock .product-card-image img {
+    filter: grayscale(100%);
+    opacity: 0.45;
+    transition: filter var(--transition-base), opacity var(--transition-base);
+}
+
+.product-card.out-of-stock:hover {
+    transform: none;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+.product-card.out-of-stock:hover .product-card-image img {
+    transform: none;
+    filter: grayscale(100%);
+    opacity: 0.55;
+}
+
 /* Image */
 .product-card-image {
     width: 100%;
@@ -109,6 +149,35 @@
     margin: 0;
     flex: 1;
     opacity: 0.8;
+}
+
+/* Color Variants Preview on Card */
+.product-card-color-preview {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.mini-color-dots {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.mini-color-dots span {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.mini-color-text {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    letter-spacing: 0.02em;
 }
 
 /* Footer & Pricing */
