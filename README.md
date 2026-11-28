@@ -1,5 +1,6 @@
 # WhoAmI - Identity Artifacts Monorepo
 
+
 > **Identity, crafted.** 🇮🇳
 
 A minimalistic, premium storefront and operations platform for **WhoAmI** - India's home for handcrafted fandom merchandise. 3D-printed and laser-cut desk accessories, collectibles, and personalized gifts.
