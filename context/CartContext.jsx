@@ -99,26 +99,22 @@ export const CartProvider = ({ children }) => {
         return cartItems.reduce((total, item) => total + (item.Price * item.quantity), 0);
     };
 
-    const VALID_PROMO_CODES = ['KAY20', 'NEW10', 'WHO15'];
+    const PROMO_CODES = {
+        KAY20: 20,
+        NEW10: 10,
+        WHO15: 15,
+        HNY27: 30
+    };
 
     const applyPromoCode = (code) => {
         const upperCode = code.trim().toUpperCase();
-        
-        // Check if code is in the valid list
-        if (!VALID_PROMO_CODES.includes(upperCode)) {
+
+        if (!Object.hasOwn(PROMO_CODES, upperCode)) {
             return { success: false, message: 'Invalid or expired promo code.' };
         }
 
-        // Validate code format: exactly 3 letters followed by exactly 2 digits
-        const regex = /^[A-Z]{3}(\d{2})$/;
-        const match = upperCode.match(regex);
-        
-        if (!match) {
-            return { success: false, message: 'Invalid promo code format.' };
-        }
-        
-        const discountPercentage = parseInt(match[1], 10);
-        
+        const discountPercentage = PROMO_CODES[upperCode];
+
         // if (upperCode === 'RAI20') {
         //     const hasEligibleProduct = cartItems.some(item => RAI20_ELIGIBLE_IDS.includes(String(item.ID)));
         //     if (!hasEligibleProduct) {
